@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Оверлей DonateX — управление кнопками</title>
+  <title>Оверлей DonateX</title>
   <style>
     * {
       box-sizing: border-box;
@@ -153,41 +153,41 @@
       border: none;
     }
 
-    #w1 { top: 80px;  left: 710px; width: 500px; height: 350px; }
-    #w2 { top: 80px;  left: 50px;  width: 420px; height: 280px; }
-    #w3 { top: 400px; left: 50px;  width: 420px; height: 280px; }
+    /* Стартовые координаты для 3 виджетов */
+    #w1 { top: 80px;  left: 50px;  width: 420px; height: 280px; }
+    #w2 { top: 400px; left: 50px;  width: 420px; height: 280px; }
+    #w3 { top: 80px;  left: 710px; width: 500px; height: 350px; }
   </style>
 </head>
 <body>
 
   <button id="toggle-edit">⚙️ Настроить позиции</button>
 
-  <!-- Виджет 1: AI-ассистент -->
+  <!-- 1. Топ донатеров #1 -->
   <div class="widget-box active-widget" id="w1">
-    <div class="widget-label">1. AI-ассистент</div>
-    <iframe src="https://donatex.gg" allow="autoplay"></iframe>
+    <div class="widget-label">1. Топ донатеров #1</div>
+    <iframe id="frame1"></iframe>
   </div>
 
-  <!-- Виджет 2: Топ донатеров 1 -->
+  <!-- 2. Топ донатеров #2 -->
   <div class="widget-box" id="w2">
-    <div class="widget-label">2. Топ донатеров #1</div>
-    <iframe src="https://donatex.gg"></iframe>
+    <div class="widget-label">2. Топ донатеров #2</div>
+    <iframe id="frame2"></iframe>
   </div>
 
-  <!-- Виджет 3: Топ донатеров 2 -->
+  <!-- 3. AI-ассистент -->
   <div class="widget-box" id="w3">
-    <div class="widget-label">3. Топ донатеров #2</div>
-    <iframe src="https://donatex.gg"></iframe>
+    <div class="widget-label">3. AI-ассистент</div>
+    <iframe id="frame3" allow="autoplay"></iframe>
   </div>
 
-  <!-- Пульт управления нажатиями -->
   <div id="remote-panel">
     <div class="panel-group">
       <div class="panel-title">1. Выбор виджета</div>
       <div class="btn-row">
-        <button class="ctrl-btn sel-btn selected" data-target="w1">1 (AI)</button>
-        <button class="ctrl-btn sel-btn" data-target="w2">2 (Топ 1)</button>
-        <button class="ctrl-btn sel-btn" data-target="w3">3 (Топ 2)</button>
+        <button class="ctrl-btn sel-btn selected" data-target="w1">1 (Топ 1)</button>
+        <button class="ctrl-btn sel-btn" data-target="w2">2 (Топ 2)</button>
+        <button class="ctrl-btn sel-btn" data-target="w3">3 (AI)</button>
       </div>
       <button class="ctrl-btn" id="step-btn" style="width: 100%; margin-top: 4px;">Шаг: 30 px</button>
     </div>
@@ -218,13 +218,22 @@
   </div>
 
   <script>
+    const base = "https://" + "donatex.gg/widgets/";
+    const LINK_1 = base + "top-donators/" + "d65b24d2-28e3-4a7f-a997-aa13867561cd";
+    const LINK_2 = base + "top-donators/" + "89cae660-238a-4285-b814-582a7ce56608";
+    const LINK_3 = base + "ai-assistant/" + "4337f350-a7e9-449a-a602-b3f6a4bcba19";
+
+    document.getElementById('frame1').src = LINK_1;
+    document.getElementById('frame2').src = LINK_2;
+    document.getElementById('frame3').src = LINK_3;
+
     const toggleBtn = document.getElementById('toggle-edit');
     const stepBtn = document.getElementById('step-btn');
     const selBtns = document.querySelectorAll('.sel-btn');
     const widgets = document.querySelectorAll('.widget-box');
 
     let activeId = 'w1';
-    const steps =;
+    const steps = new Array(10, 30, 80);
     let stepIndex = 1;
 
     widgets.forEach(box => {
