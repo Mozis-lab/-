@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Интерактивный оверлей DonateX</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      background-color: transparent;
+      overflow: hidden;
+      position: relative;
+      font-family: sans-serif;
+    }
+
+    /* Контейнер каждого виджета */
+    .widget-box {
+      position: absolute;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    .widget-box iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: block;
+    }
+
+    /* Шапка для перетаскивания (видна только в режиме настройки) */
+    .drag-handle {
+      display: none;
+      background: rgba(255, 69, 0, 0.9);
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      padding: 6px 12px;
+      cursor: move;
+      border-radius: 6px 6px 0 0;
+      touch-action: none;
+    }
+
+    /* Визуальное выделение в режиме настройки */
+    body.edit-mode .widget-box {
+      border: 2px dashed #ff4500;
+      background: rgba(0, 0, 0, 0.35);
+      resize: both; /* Позволяет тянуть за правый нижний угол для изменения размера */
+      overflow: hidden;
+    }
+
+    body.edit-mode .drag-handle {
+      display: block;
+    }
+
+    /* В режиме редактирования отключаем клики внутри самого виджета, чтобы не мешали тащить */
+    body.edit-mode iframe {
+      pointer-events: none;
+    }
+
+    /* Кнопка переключения режима в углу экрана */
+    #toggle-edit {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 9999;
+      padding: 10px 16px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      cursor: pointer;
+      opacity: 0.25; /* Полупрозрачная, чтобы не мешать на стриме */
+      transition: opacity 0.2s;
+    }
+
+    #toggle-edit:hover,
+    body.edit-mode #toggle-edit {
+      opacity: 1;
+      background: #ff4500;
+    }
+
+    /* Стартовые позиции и размеры виджетов */
+    #w1 { top: 80px;  left: 710px; width: 500px; height: 350px; }
+    #w2 { top: 80px;  left: 50px;  width: 420px; height: 280px; }
+    #w3 { top: 400px; left: 50px;  width: 420px; height: 280px; }
+  </style>
+</head>
+<body>
+
+  <button id="toggle-edit">⚙️ Настроить позиции</button>
+
+  <!-- Виджет 1: AI-ассистент -->
+  <div class="widget-box" id="w1">
+    <div class="drag-handle">⠿ 1. AI-ассистент (тяни за меня)</div>
+    <iframe src="https://donatex.gg/widgets/ai-assistant/4337f350-a7e9-449a-a602-b3f6a4bcba19" allow="autoplay"></iframe>
+  </div>
+
+  <!-- Виджет 2: Топ донатеров 1 -->
+  <div class="widget-box" id="w2">
+    <div class="drag-handle">⠿ 2. Топ донатеров #1 (тяни за меня)</div>
+    <iframe src="https://donatex.gg/widgets/top-donators/d65b24d2-28e3-4a7f-a997-aa13867561cd"></iframe>
+  </div>
+
+  <!-- Виджет 3: Топ донатеров 2 -->
+  <div class="widget-box" id="w3">
+    <div class="drag-handle">⠿ 3. Топ донатеров #2 (тяни за меня)</div>
+    <iframe src="https://donatex.gg/widgets/top-donators/89cae660-238a-4285-b814-582a7ce56608"></iframe>
+  </div>
+
+  <script>
+    const toggleBtn = document.getElementById('toggle-edit');
+    const widgets = document.querySelectorAll('.widget-box');
+
+    // Восстановление сохранённых позиций и размеров
+    widgets.forEach(box => {
+      const saved = localStorage.getItem('pos_' + box.id);
+      if (saved) {
+        const data = JSON.parse(saved);
+        box.style.left = data.left;
+        box.style.top = data.top;
+        if (data.width) box.style.width = data.width;
+        if (data.height) box.style.height = data.height;
+      }
+
+      const handle = box.querySelector('.drag-handle');
+      let isDragging = false, startX, startY, origLeft, origTop;
+
+      const onStart = (e) => {
+        if (!document.body.classList.contains('edit-mode')) return;
+        isDragging = true;
+        const point = e.touches ? e.touches[0] : e;
+        startX = point.clientX;
+        startY = point.clientY;
+        origLeft = box.offsetLeft;
+        origTop = box.offsetTop;
+      };
+
+      const onMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const point = e.touches ? e.touches[0] : e;
+        box.style.left = (origLeft + point.clientX - startX) + 'px';
+        box.style.top = (origTop + point.clientY - startY) + 'px';
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        saveState(box);
+      };
+
+      handle.addEventListener('mousedown', onStart);
+      handle.addEventListener('touchstart', onStart, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    });
+
+    function saveState(box) {
+      localStorage.setItem('pos_' + box.id, JSON.stringify({
+        left: box.style.left,
+        top: box.style.top,
+        width: box.style.width,
+        height: box.style.height
+      }));
+    }
+
+    // Переключение режима редактирования
+    toggleBtn.addEventListener('click', () => {
+      const isEdit = document.body.classList.toggle('edit-mode');
+      toggleBtn.textContent = isEdit ? '✅ Сохранить и скрыть рамки' : '⚙️ Настроить позиции';
+      if (!isEdit) {
+        widgets.forEach(saveState);
+      }
+    });
+  </script>
+</body>
+</html>
